@@ -1,0 +1,4 @@
+interface:
+  display_name: "文章星系"
+  short_description: "将文章和作品按主题排成可探索的星系，制作带立体书本的交互式首页"
+  default_prompt: "用 $article-galaxy 把我的文章按主题做成可离线打开的星系首页，保留长按放大、书本拖动和关键词预览。"
