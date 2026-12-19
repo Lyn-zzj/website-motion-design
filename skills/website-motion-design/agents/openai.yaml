@@ -1,4 +1,4 @@
 interface:
-  display_name: "网站动效设计"
-  short_description: "从参考图到跨行业网站动效，设计首屏、滚动叙事、悬停反馈和交互式星系"
-  default_prompt: "用 $website-motion-design 根据我的品牌、产品和参考图设计网站动效，在现有页面做出可以直接体验的效果。"
+  display_name: "3D 交互式星系轨道"
+  short_description: "制作 OpenRouter 风格的 3D 星系轨道，支持拖拽回弹与长按聚焦"
+  default_prompt: "用 $website-motion-design 把我的内容做成 3D 星系轨道首页，中央放一颗带环行星，长按星群显示标签，松手复位。"

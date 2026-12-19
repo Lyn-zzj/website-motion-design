@@ -1,6 +1,6 @@
 # 星系布局与内容配置
 
-## 已有网站只加一个动效区
+## 在已有网站嵌入独立星系
 
 ```sh
 python3 "$SKILL_DIR/scripts/build.py" --effect-only loop --out ./motion
@@ -57,6 +57,6 @@ python3 "$SKILL_DIR/scripts/build.py" --effect-only loop --out ./motion
 | `detail`、`cover` | 可选详情和图片。图片须为 JSON 所在目录内的相对路径，支持 JPG、PNG、WebP，建议宽高比 2.35∶1。无图时自动生成 SVG 题图 |
 | `click`、`url`、`action` | 默认 `preview` 打开详情，有链接时再显示行动按钮。节点的 `action` 可覆盖全站默认值。设为 `link` 时要求提供 HTTP 或 HTTPS 地址，点击直接在新标签页打开 |
 
-星群有 59 个位置，优先显示分组。超过位置数量的项目仍能从列表访问。较窄屏幕保留分组星球和目录。用户的已有清单如采用 v1 的 `topics → posts → keywords`，仍可原样输入，默认沿用翻书造型。
+星群有 59 个位置，优先显示分组。超过位置数量的项目仍能从列表访问。较窄屏幕保留分组星球和目录。旧清单如采用 `topics → posts → keywords`，仍可原样输入，默认沿用翻书造型。
 
 只放可对外展示的信息。图片按原文件复制，发布前核对授权及元数据。清单内容将写入 `js/site.js`，不要填写访问凭证、后台地址或不公开的数据。

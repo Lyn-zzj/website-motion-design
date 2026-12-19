@@ -198,11 +198,7 @@
       $('.yv-detail small').textContent=g.entries.length+' '+labels.unit
       list.replaceChildren()
       list.scrollTop=0
-      g.entries.forEach((a,j)=>{
-        const b=entry(list,a)
-        b.classList.add('yv-enter')
-        b.style.animationDelay=(j*45)+'ms'
-      })
+      g.entries.forEach(a=>entry(list,a))
       featured(g.entries[0].index)
       if(save)say(g.label+'，'+g.entries.length+' '+labels.unit+labels.item)
     }else if(save)say('返回星系')
