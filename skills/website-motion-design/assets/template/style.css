@@ -210,3 +210,9 @@ body{margin:0;background:#fafafc}
 #yw-cores .yv-detail h2{line-height:1.15}
 @container yv (max-width:930px){#yw-cores .yv-links{display:none}}
 @container yv (max-width:620px){#yw-cores .yv-reading{max-height:none}#yw-cores .yv-intro h1 br{display:initial}}
+#yw-cores .yv-preview .yv-description{margin:0 9px 16px;color:#48516a;font-size:15px;line-height:1.7;white-space:pre-line;overflow-wrap:anywhere}
+/* Optional isolated effect for an existing site. */
+.effect-only #yw-cores :is(.yv-head,.yv-ribbon,.yv-panel,.yw-closeup){display:none}
+.effect-only #yw-cores :is(.yv-main,.yv-field){height:100vh;min-height:0}
+.effect-only #yw-cores .yw-tools{position:absolute;padding:0;right:12px;bottom:12px}
+.effect-only #yw-cores .yv-motion{margin:0;padding:0}

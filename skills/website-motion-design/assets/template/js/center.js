@@ -1,5 +1,5 @@
-// Curved page layers, cover and bookmark, lit and drawn with a depth buffer.
-function createBook(ctx, surface, clamp) {
+// One lit, depth-tested mesh. All presets share the same pointer and spring inputs.
+function createCenter(ctx, surface, clamp, shape) {
   const sin=Math.sin,cos=Math.cos,vertices=[],triangles=[]
   const pi=Math.PI
   function orient(rx,rz){
@@ -73,7 +73,39 @@ function createBook(ctx, surface, clamp) {
       return add(x,y,z,.35*(u-.5),.34*v,.93,2,(u<.11||u>.89)?22:0)
     })
   }
-  book()
+  // Sweep a circular section around a closed curve. The normal in the XY
+  // plane and its cross product with the unit tangent give a periodic frame.
+  function sweep(add,curve,radius,material){
+    mesh(144,24,(u,v)=>{
+      const t=u*2*pi,a=v*2*pi
+      const [x,y,z,dx,dy,dz]=curve(t)
+      const l=Math.hypot(dx,dy),m=Math.hypot(dx,dy,dz)
+      const nx=-dy/l*cos(a)-dz/m*dx/l*sin(a)
+      const ny= dx/l*cos(a)-dz/m*dy/l*sin(a)
+      const nz=l/m*sin(a)
+      return add(x+radius*nx,y+radius*ny,z+radius*nz,nx,ny,nz,material,0,v)
+    })
+  }
+  function loop(){
+    const add=orient(.26,-.21)
+    sweep(add,t=>[
+      .197*(sin(t)+2*sin(2*t)),.197*(cos(t)-2*cos(2*t)),.234*sin(3*t),
+      .197*(cos(t)+4*cos(2*t)),.197*(-sin(t)+4*sin(2*t)),.702*cos(3*t)
+    ],.126,6)
+  }
+  function planet(){
+    const add=orient(.44,-.38)
+    mesh(72,40,(u,v)=>{
+      const a=u*2*pi,b=(v-.5)*pi
+      const nx=cos(a)*cos(b),ny=sin(b),nz=sin(a)*cos(b)
+      return add(.45*nx,.45*ny,.45*nz,nx,ny,nz,7,0,v)
+    })
+    for(const [r,tube,mat] of [[.61,.036,6],[.7,.011,3]]){
+      sweep(add,t=>[r*cos(t),0,r*sin(t),-r*sin(t),0,r*cos(t)],tube,mat)
+    }
+  }
+  const build={loop,planet,book}
+  build[shape]()
   const N=612,side=surface(N,N),where=side.getContext('2d')
   const frame=where.createImageData(N,N),rgba=frame.data,depth=new Float32Array(N*N)
   function triangle(i,j,k){
@@ -119,7 +151,17 @@ function createBook(ctx, surface, clamp) {
       const shine=clamp(1-Math.abs(reflected+.76+.34*nx-.13*u)/.235)
       const stripLight=clamp(1-Math.abs(reflected-.52+.76*nx+.4*v)/.103)
       let val=0,blue=0,plum=0
-      if(material===2){
+      if(material===6){
+        const spec=clamp((sky-.74)*5)
+        val=65+105*key+51*shine+86*stripLight+69*spec+64*rim
+        blue=64+75*(1-key)
+        plum=28-19*key
+      }else if(material===7){
+        const bands=sin(38*detail+1.5*sin(13*detail))
+        val=65+163*key+8*bands+26*rim+21*shine
+        blue=32+44*rim
+        plum=-20+18*key
+      }else if(material===2){
         const sparkle=clamp((sky-.79)*6)
         val=64+30*key+110*sparkle+27*shine+17*stripLight+bias
         blue=151;plum=94

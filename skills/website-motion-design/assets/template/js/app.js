@@ -3,7 +3,7 @@
   const $=q=>root.querySelector(q), all=q=>Array.from(root.querySelectorAll(q))
   const field=$('.yv-field'),canvas=$('.yw-sky'),ctx=canvas.getContext('2d')
   const wrap=$('.yw-viewport'),inner=$('.yw-contents')
-  const topics=articleTopics
+  const {groups:topics,labels,effectOnly}=orbitSite
   let closeup=false,aspect=1,framed=false,hoverDot=null
   const sheet=$('.yv-sheet'),picture=$('.yv-picture'),tip=$('.yv-tip'),pause=$('.yv-motion')
   const icons=[
@@ -14,7 +14,7 @@
   ]
   icons.push('<path fill="currentColor" d="M13 0 16 10 26 13 16 16 13 26 10 16 0 13 10 10Z"/>',
     '<path stroke="currentColor" stroke-width="2" fill="none" d="M1 5Q7 3 13 7Q19 3 25 5V22Q19 20 13 24Q7 20 1 22ZM13 7V24"/>')
-  const articles=[]
+  const nodes=[]
   const button=(holder,cls,name,fn)=>{
     const node=document.createElement('button')
     node.type='button'
@@ -32,9 +32,9 @@
   const ribbon=$('.yv-ribbon'),query=$('.yv-query'),clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(v,hi))
   function featured(i){
     active=i
-    const a=articles[i],b=$('.yv-current')
+    const a=nodes[i],b=$('.yv-current')
     b.querySelector('span').textContent=a.title
-    b.setAttribute('aria-label','查看封面，'+a.title)
+    b.setAttribute('aria-label',(a.click==='link'?a.action:'查看详情')+'，'+a.title)
   }
   const say=text=>{$('.yv-announce').textContent=text}
   function dismissCover(focus=true){
@@ -44,9 +44,14 @@
     for(const item of [field,$('.yv-panel'),sheet])item.inert=false
     if(focus&&previousFocus?.isConnected)previousFocus.focus({preventScroll:true})
   }
-  function showCover(i){
+  function activate(i){
+    const item=nodes[i]
+    if(item.click==='link'){
+      window.open(item.url,'_blank','noopener,noreferrer')
+      return
+    }
     if(closeup)setCloseup(false)
-    const a=articles[i]
+    const a=nodes[i]
     if(preview<0)previousFocus=document.activeElement
     clearHover()
     featured(i)
@@ -56,6 +61,10 @@
     $('.yv-caption span').textContent=topics[a.group].label
     $('.yv-preview h3').textContent=a.title
     const link=$('.yv-original')
+    const description=$('.yv-description')
+    description.textContent=a.detail
+    description.hidden=!a.detail
+    link.textContent=a.action+' ↗'
     link.hidden=!a.url
     if(a.url)link.href=a.url
     else link.removeAttribute('href')
@@ -65,7 +74,7 @@
     say(a.title)
   }
   function entry(holder,a){
-    const b=button(holder,'yv-item','预览 '+a.title,()=>showCover(a.index))
+    const b=button(holder,'yv-item',(a.click==='link'?a.action:'预览')+' '+a.title,()=>activate(a.index))
     b.style.setProperty('--planet',topics[a.group].color)
     const image=document.createElement('img')
     image.alt=''
@@ -84,7 +93,7 @@
       g.node.setAttribute('aria-pressed',String(selected===i))
       g.navBtn.setAttribute('aria-pressed',String(selected===i))
     })
-    for(const a of articles)a.node.classList.toggle('hot',a.index===hotSpot)
+    for(const a of nodes)a.node.classList.toggle('hot',a.index===hotSpot)
   }
   function clearHover(){
     hoverDot=null
@@ -149,9 +158,9 @@
     }
     tip.classList.remove('yw-detail')
     if(!c.node)return
-    const g=topics[c.group],a=articles[index<0?g.posts[0].index:index]
+    const g=topics[c.group],a=nodes[index<0?g.entries[0].index:index]
     tip.style.setProperty('--planet',g.color)
-    tip.querySelector('strong').textContent=g.label+(index<0?' · '+g.posts.length+' 篇':'')
+    tip.querySelector('strong').textContent=g.label+(index<0?' · '+g.entries.length+' '+labels.unit:'')
     tip.querySelector('img').src=a.src
     tip.querySelector('span').textContent=a.title
     tip.hidden=false
@@ -186,17 +195,17 @@
     if(i!==-1){
       const g=topics[i],list=$('.yv-reading')
       $('.yv-detail h2').textContent=g.label
-      $('.yv-detail small').textContent=g.posts.length+' 篇'
+      $('.yv-detail small').textContent=g.entries.length+' '+labels.unit
       list.replaceChildren()
       list.scrollTop=0
-      g.posts.forEach((a,j)=>{
+      g.entries.forEach((a,j)=>{
         const b=entry(list,a)
         b.classList.add('yv-enter')
         b.style.animationDelay=(j*45)+'ms'
       })
-      featured(g.posts[0].index)
-      if(save)say(g.label+'，'+g.posts.length+' 篇文章')
-    }else if(save)say('返回文章星系')
+      featured(g.entries[0].index)
+      if(save)say(g.label+'，'+g.entries.length+' '+labels.unit+labels.item)
+    }else if(save)say('返回星系')
   }
   function setPause(value){
     paused=value
@@ -205,7 +214,7 @@
     pause.dataset.paused=String(paused)
     pause.setAttribute('aria-label',paused?'播放动效':'暂停动效')
   }
-  const postIcons=[
+  const itemIcons=[
     '<path d="m3 19 8-8h12M3 7l8 8h12M18 6l5 5-5 5M18 10l5 5-5 5"/>',
     '<rect x="2" y="6" width="22" height="16" rx="4"/><path d="m8 1 5 5 5-5M11 10l6 4-6 4Z"/>',
     '<path d="M12 2v17m2-15 7 12h-7M9 7 3 17h6M1 20q4 6 8 1 4 5 8 0 4 5 8-1"/>',
@@ -226,9 +235,9 @@
     node.onpointerenter=e=>{if(e.pointerType==='mouse'&&node.group)enter(node.group)}
   }
   topics.forEach((g,i)=>{
-    g.posts=g.art.map(({id,title,keywords,src,url})=>{
-      const a={id,title,keywords,src,url,index:articles.length,group:i}
-      articles.push(a)
+    g.entries=g.items.map(item=>{
+      const a={...item,index:nodes.length,group:i}
+      nodes.push(a)
       entry($('.yv-listing'),a)
       return a
     })
@@ -240,24 +249,24 @@
     nav.style.setProperty('--planet',g.color)
     nav.onpointerenter=()=>{clearHover();hover=i;paintActive()}
     nav.onpointerleave=clearHover
-    g.node=button($('.yv-planets'),'yv-planet',g.label+'，'+g.posts.length+' 篇文章',()=>pick(i===selected?-1:i))
+    g.node=button($('.yv-planets'),'yv-planet',g.label+'，'+g.entries.length+' '+labels.unit+labels.item,()=>pick(i===selected?-1:i))
     attach(g.node,icons[i],g.color)
-    for(const a of g.posts){
-      a.node=button($('.yv-planets'),'yv-dot-link','文章光点，'+a.title,()=>showCover(a.index))
-      attach(a.node,'<g stroke="currentColor" fill="none" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round">'+postIcons[a.index%postIcons.length]+'</g>',colors[a.index%colors.length])
+    for(const a of g.entries){
+      a.node=button($('.yv-planets'),'yv-dot-link',labels.item+'光点，'+a.title,()=>activate(a.index))
+      attach(a.node,'<g stroke="currentColor" fill="none" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round">'+itemIcons[a.index%itemIcons.length]+'</g>',colors[a.index%colors.length])
     }
   })
   function filterList(){
     const key=query.value.trim().toLowerCase()
     let count=0
     all('.yv-listing .yv-item').forEach((b,i)=>{
-      const a=articles[i]
-      b.hidden=![a.title,topics[a.group].label,...a.keywords].join(' ').toLowerCase().includes(key)
+      const a=nodes[i]
+      b.hidden=![a.title,a.detail,topics[a.group].label,...a.tags].join(' ').toLowerCase().includes(key)
       if(!b.hidden)count++
     })
-    $('.yv-sheet small').textContent=count+' 篇'
+    $('.yv-sheet small').textContent=count+' '+labels.unit
     $('.yv-empty').hidden=!!count
-    say('共 '+count+' 篇文章')
+    say('共 '+count+' '+labels.unit+labels.item)
   }
   function openList(search){
     if(closeup)setCloseup(false)
@@ -274,17 +283,17 @@
   $('.yv-find').onclick=()=>openList(true)
   $('.yv-toc').onclick=$('.yv-index').onclick=()=>openList(false)
   $('.yv-dismiss').onclick=()=>{ribbon.hidden=true;layout()}
-  $('.yv-sheet small').textContent=articles.length+' 篇'
+  $('.yv-sheet small').textContent=nodes.length+' '+labels.unit
   $('.yv-brand').onclick=()=>pick(-1)
   $('.yv-back').onclick=()=>{pick(-1);$('.yv-go').focus({preventScroll:true})}
-  $('.yv-go').onclick=()=>{pick(articles[active].group);$('.yv-back').focus({preventScroll:true})}
+  $('.yv-go').onclick=()=>{pick(nodes[active].group);$('.yv-back').focus({preventScroll:true})}
   $('.yv-sheet .yv-x').onclick=()=>closeList()
   $('.yv-picture .yv-x').onclick=()=>dismissCover()
   picture.onclick=e=>{if(e.target===picture)dismissCover()}
-  $('.yv-current').onclick=()=>showCover(active)
+  $('.yv-current').onclick=()=>activate(active)
   pause.onclick=()=>{setPause(!paused)}
   root.addEventListener('keydown',e=>{
-    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openList(true);return}
+    if(!effectOnly&&(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openList(true);return}
     if(e.key==='Escape'){
       if(preview>=0)dismissCover()
       else if(!sheet.hidden)closeList()
@@ -379,7 +388,7 @@
     ctx.stroke()
     ctx.restore()
   }
-  const drawBook=createBook(ctx,surface,clamp)
+  const drawCenter=createCenter(ctx,surface,clamp,orbitSite.center)
   const radii=[.32,.55,.75,.92,1.08,1.24,1.5,1.9]
   const population=[5,6,9,11,13,15]
   const dust=Array.from({length:1800},()=>{
@@ -392,18 +401,18 @@
   topics.forEach((_,i)=>{mapped[anchors[i]]=-1-i})
   const priority=[9,10,12,8,5,19,6,15,7,11]
   const slots=[...new Set([...priority,...mapped.keys()])].filter(i=>mapped[i]===null)
-  articles.forEach((a,i)=>{
+  nodes.forEach((a,i)=>{
     if(i<slots.length)mapped[slots[i]]=i
     else a.node.hidden=true
   })
   const groups=[],points=[]
   population.forEach((quantity,ring)=>{
     for(let j=0;j<quantity;j++){
-      const id=groups.length,entry=mapped[id],key=entry<0?-1-entry:Number.isInteger(entry)?articles[entry].group:-1
+      const id=groups.length,entry=mapped[id],key=entry<0?-1-entry:Number.isInteger(entry)?nodes[entry].group:-1
       const g={id,ring,begin:(j+(ring*.618)%1)/quantity,group:key,topic:entry<0,index:entry>=0&&entry!=null?entry:-1,
-        node:key<0?null:entry<0?topics[key].node:articles[entry].node,heat:0,visible:false,points:[],x:0,y:0}
+        node:key<0?null:entry<0?topics[key].node:nodes[entry].node,heat:0,visible:false,points:[],x:0,y:0}
       if(g.node)g.node.group=g
-      // Seeded, independent particles. Decorative clusters grow sparser at the edge.
+      // Seeded, independent pnodes. Decorative clusters grow sparser at the edge.
       const count=g.topic?70:g.node?24+Math.floor(random()*17):3+Math.floor(random()*(17-ring*2))
       const data=Array.from({length:count},()=>[95+random()**3*255,26+random()*68])
       const width=.016+.011*Math.sqrt(data.length)
@@ -416,10 +425,10 @@
       })
       g.ranked=g.points.slice().sort((a,b)=>b.size-a.size)
       if(g.node){
-        const posts=g.topic?topics[g.group].posts:[articles[g.index]]
+        const entries=g.topic?topics[g.group].entries:[nodes[g.index]]
         const cues=[]
-        for(let i=0;i<8;i++)for(const post of posts){
-          if(post.keywords[i])cues.push({post,keyword:post.keywords[i]})
+        for(let i=0;i<8;i++)for(const post of entries){
+          if(post.tags[i])cues.push({post,keyword:post.tags[i]})
         }
         g.ranked.forEach((p,i)=>Object.assign(p,cues[i%cues.length]))
       }
@@ -440,7 +449,7 @@
     press=null;zoom=1
     root.classList.remove('yw-focusing')
   }
-  const inertialRate=.007/Math.pow(.75,1.5)
+  const inertialRate=orbitSite.speed*.007/Math.pow(.75,1.5)
   const stillPhase=.146874*tau
   const seedPose=-.14
   const ease=x=>1-(1-clamp(x))**3
@@ -475,7 +484,7 @@
   function layout(){
     const full=wrap.clientWidth
     if(!full)return
-    framed=closeup||(full>=1760&&sheet.hidden)
+    framed=!effectOnly&&(closeup||(full>=1760&&sheet.hidden))
     root.classList.toggle('yw-framed',framed)
     root.classList.toggle('yw-enlarged',closeup)
     if(!framed){
@@ -504,7 +513,7 @@
   }
   const textBounds=[[478,153,919,302],[478,330,987,381],[478,400,829,450],[478,465,743,509]]
   function masking(x,y){
-    if(mini)return 1
+    if(mini||effectOnly)return 1
     if(framed){
       if(x>1040||x<418||y<90||y>575)return 1
       let dist=60
@@ -727,11 +736,11 @@
     ringsOfLight(false)
     const motionPhase=seedPose+.5*t
     if(cx+markHeight>0&&cx-markHeight<w&&cy+markHeight>0&&cy-markHeight<h)
-      drawBook(cx,cy,markHeight,-.088+.3*lookY+spinA,-.06+.5*lookX+.14*cos(motionPhase)+spinB,-.08*sin(motionPhase))
+      drawCenter(cx,cy,markHeight,-.088+.3*lookY+spinA,-.06+.5*lookX+.14*cos(motionPhase)+spinB,-.08*sin(motionPhase))
     for(const g of groups)if(g.d>0)burst(g)
     ringsOfLight(true)
     labelPoints()
-    if(!mini){
+    if(!mini&&!effectOnly){
       const fade=ctx.createLinearGradient(0,0,w*.42,0)
       for(const [at,val] of [[0,1],[.2,.55],[.45,.30],[1,0]])fade.addColorStop(at,'rgba(0,0,0,'+val+')')
       ctx.globalAlpha=1;ctx.globalCompositeOperation='destination-out';ctx.fillStyle=fade
@@ -742,7 +751,7 @@
   function nearest(x,y){
     let hit=null,score=1
     for(const g of groups){
-      if(!g.visible||!g.ok)continue
+      if(!g.node||!g.visible||!g.ok)continue
       const r=g.r+9
       const d=((x-g.x)/r)**2+((y-g.y)/Math.max(22,r*cos(azimuth)+12))**2
       if(d<score){hit=g;score=d}
@@ -750,11 +759,11 @@
     return hit
   }
   function isMark(x,y){return Math.hypot(x-cx,y-cy)<markHeight*.82}
-  function articleAt(g,x,y){
+  function itemAt(g,x,y){
     if(!g.topic||Math.hypot(x-g.x,y-g.y)<18)return g.index
     return nearPoint(g,x,y)?.post?.index??g.index
   }
-  function originX(){return framed?1494.06:w*(mini?.5:.68)}
+  function originX(){return framed?1494.06:w*((mini||effectOnly)?.5:.68)}
   function originY(){return framed?349.48:h*.5}
   function beginFocus(g,x,y,now){
     const goal=6.5/homeScale()
@@ -815,7 +824,7 @@
     const kind=mark?'mark':g?'zoom':camera.tk>1.02?'pan':'orbit',now=performance.now()
     if(g)beginFocus(g,x,y,now)
     else if(press)finishFocus()
-    const index=g?(buttonGroup||e.pointerType!=='mouse'?g.index:articleAt(g,x,y)):-1
+    const index=g?(buttonGroup||e.pointerType!=='mouse'?g.index:itemAt(g,x,y)):-1
     drag={kind,id:e.pointerId,x,y,time:now,down:now,move:0,g,index}
     speed=vA=vB=0
     field.setPointerCapture(e.pointerId)
@@ -868,7 +877,7 @@
         if(d<near){index=i;near=d}
       })
       hoverDot=hit.points[index]||null
-      const a=direct?hit.index:articleAt(hit,x,y)
+      const a=direct?hit.index:itemAt(hit,x,y)
       enter(hit,a)
       if(zoom>1.05&&hoverDot&&!tip.hidden)detailCard(hit,hoverDot)
       refresh=true
@@ -883,16 +892,16 @@
     if(d.kind==='mark'){
       spinA=nearestAngle(spinA);spinB=nearestAngle(spinB)
     }
-    const openPost=d.g?.node&&d.kind==='zoom'&&d.move<=6&&now-d.down<300&&e.type==='pointerup'
+    const openItem=d.g?.node&&d.kind==='zoom'&&d.move<=6&&now-d.down<300&&e.type==='pointerup'
     if(press){
-      if(openPost||press.k<.025||e.type==='pointercancel')finishFocus()
+      if(openItem||press.k<.025||e.type==='pointercancel')finishFocus()
       else{press.up=true;press.at=now;press.start=press.k}
     }
     blockUntil=now+210
     drag=null
     field.classList.remove('yv-drag')
-    if(openPost){
-      if(d.index>=0)showCover(d.index)
+    if(openItem){
+      if(d.index>=0)activate(d.index)
       else pick(d.g.group===selected?-1:d.g.group)
     }
     refresh=true
@@ -985,7 +994,9 @@
   }
   $('.yw-closeup').onclick=()=>{setCloseup(!closeup)}
   $('.yw-zero').onclick=()=>{pick(-1,false);resetPose()}
-  featured(0)
+  if(effectOnly){
+    $('.yw-tools').prepend(pause)
+  }else featured(0)
   setPause(reduced.matches)
   paintActive()
   layout()

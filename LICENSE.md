@@ -8,4 +8,4 @@
 
 本许可仅涉及作者有权授权的项目内容。使用者自行提供的文章、图片、标识等素材仍归各自权利人所有。
 
-联系作者请访问 [GitHub Issues](https://github.com/Lyn-zzj/article-galaxy-skill/issues)，请勿在公开帖子中填写隐私信息。
+联系作者请访问 [GitHub Issues](https://github.com/Lyn-zzj/website-motion-design/issues)，请勿在公开帖子中填写隐私信息。
